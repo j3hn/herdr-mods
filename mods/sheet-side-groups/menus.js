@@ -75,6 +75,7 @@ export class SidebarMenu {
       return;
     }
     if (options.menu === "group") return;
+    if (options.menu === "titles") return;
     if (options.menu === "machines") {
       this.scroll = ScrollHandle.new();
       cx.spawn(async cx => {
@@ -192,6 +193,16 @@ export class SidebarMenu {
     ];
   }
 
+  // What the agent rows are called: the pane's name, or the session's own title.
+  titles() {
+    const set = (value) => { setShared("agents.titles", value); closeOverlay(props().overlay); };
+    const mode = shared("agents.titles") === "context" ? "context" : "pane";
+    return [
+      { label: "Pane name", icon: "square-pen", checked: mode === "pane", action: () => set("pane") },
+      { label: "Session context", icon: "file-text", checked: mode === "context", action: () => set("context") },
+    ];
+  }
+
   // The group's own menu, from a right-click on its header.
   groupItems() {
     const group = groupsState().groups.find(g => g.id === this.options.group);
@@ -257,7 +268,8 @@ export class SidebarMenu {
   render(t) {
     if (this.options.menu === "name-group") return this.renderNameGroup(t);
     const menu = this.options.menu === "space" ? this.spaceItems()
-      : this.options.menu === "group" ? this.groupItems() : this.machines();
+      : this.options.menu === "group" ? this.groupItems()
+      : this.options.menu === "titles" ? this.titles() : this.machines();
     const selected = shared("space.colors")?.[this.options.space] ?? DEFAULT_COLOR;
     return v_flex().id("sheet-side-menu").track_focus(this.focus).w_full().min_h(0).p(5).bg(t.popover).text_size(12.8)
       .when(Boolean(this.scroll) && menu.length > 9, el => el.h(300).overflow_y_scrollbar().mode("hover").track_scroll(this.scroll))

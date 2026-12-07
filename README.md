@@ -6,7 +6,7 @@ gpui-kit and reads the app through the `herdr` module.
 | Mod | What it does |
 |---|---|
 | [`session`](mods/session/) | A panel that reads the pi session in the tab beside it: the discussion as written, with pi's tool calls and thinking folded to one line each, and a filter bar that hides them. |
-| [`sheet-side-groups`](mods/sheet-side-groups/) | Herdr's Sheet sidebar with named space groups: collapsible headers over the spaces in each machine, made by dragging a space onto a header. |
+| [`sheet-side-groups`](mods/sheet-side-groups/) | Herdr's Sheet sidebar with named space groups (collapsible headers over the spaces in each machine, made by dragging a space onto a header) and a choice of pane names or session titles for the Agents rows. |
 
 ## Install a mod
 
@@ -26,5 +26,5 @@ herdr-app do pane.split --direction right --mod session
 
 Each mod's `RECIPE.md` says what it draws, how it behaves, and what it needs.
 
-`sheet-side-groups` is a clone of Herdr's shipped sidebar and only replaces the Spaces block of a
-layout, so its `RECIPE.md` also says how to point a layout at it.
+`sheet-side-groups` is a clone of Herdr's shipped sidebar and replaces the Spaces and Agents blocks
+of a layout, so its `RECIPE.md` also says how to point a layout at it.
