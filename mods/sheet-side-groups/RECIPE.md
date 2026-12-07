@@ -1,11 +1,13 @@
-# Space groups
+# Space groups and agent titles
 
-Herdr's Sheet sidebar with one addition: the Spaces list can be split into named groups that the
-person opens and closes. A group is a fold of the list, not a container: closing one hides its
-spaces without closing them, and switching to a space inside a closed group does not open it.
+Herdr's Sheet sidebar with two additions. The Spaces list can be split into named groups that the
+person opens and closes: a group is a fold of the list, not a container, so closing one hides its
+spaces without closing them, and switching to a space inside a closed group does not open it. The
+Agents list can label each row by its pane's name instead of the session's own title, with a button
+beside the sort control to switch between the two.
 
 This mod is a clone of the shipped `sheet-side` mod (`cloned_from` in `mod.json` says which
-version). Everything the sidebar already did is unchanged; the group parts are listed below.
+version). Everything the sidebar already did is unchanged; the added parts are listed below.
 
 ## What you see
 
@@ -58,11 +60,20 @@ Colours are `theme()` names, so light and dark both work.
   next time every machine's layout is readable, like the per-space colours.
 - **Create and rename** take a name, trimmed; an empty name creates nothing and just closes the
   popup. Enter in the field submits, Escape closes the popup.
+- **The Agents heading** carries two 26 px buttons on its right: a `square-pen` and the existing
+  sort control. The pen opens a 230 px popup with `Pane name` and `Session context`, the current
+  one checked. The pen's tooltip names the current choice.
 - **Version drift.** This copy is tied to the Herdr version it was cloned from, `BUILT_FOR` in
   `spaces.js`. On every load the running `updates().app.version` is compared with it. When they
   differ, a toast appears once per new version and the `layers` button keeps a 5 px `blocked` dot,
   both saying Herdr's sidebar may have changed and the group parts need re-applying. Nothing is
   changed automatically: bumping `BUILT_FOR` after a re-apply is what clears the mark.
+- **Agent titles.** In `pane` mode (the default) a row is called by its pane's name when one was
+  given with `pane.rename`; unnamed panes keep the shipped rules, which fall back to a named tab,
+  then to the terminal's own title (for pi, the sentence `herdr-context-title.ts` puts there), then
+  to the program's name. In `context` mode pane names are ignored entirely and the shipped rules
+  apply to every row. The choice lives in shared state as `agents.titles` (`pane` or `context`), so
+  every window agrees, and it is read on every render, so the list changes as soon as it is picked.
 
 ## Built from
 
@@ -72,9 +83,13 @@ Six files in `mods/sheet-side-groups/`, a copy of the shipped `sheet-side` mod:
   `makeGroupId` / `mostUrgent`, the group-aware `ordered` (blocks per machine, worktree nesting via
   `nestWorktrees`), `section` (a machine's children, with group headers), `groupHead`, `setFolded`,
   `dropOnGroup`, `groupMenu`, and the space-menu drop that adopts the target's group.
+- `agents.js` — the Agents list, with `titlesMode()` (`agents.titles`) and the pane-name line in
+  `labelsFor`. Everything else is the shipped list.
 - `menus.js` — the sidebar's own menus: the `name-group` popup (create and rename), the `group` menu,
-  the group picker inside the space menu, and `space.groups` writes.
-- `main.js` — the New group button in the Spaces heading, its overlay name, and the drift dot.
+  the group picker inside the space menu, the `titles` menu, and `space.groups` / `agents.titles`
+  writes.
+- `main.js` — the New group button in the Spaces heading, its overlay name, the drift dot, and the
+  titles button in the Agents heading.
 - `agents.js`, `sidebar.js`, `mod.json` — carried over unchanged from the clone.
 
 State: `space.groups` in shared state, `{ groups: [{ id, name, machine, folded }], of: { spaceId:
@@ -89,7 +104,8 @@ From `herdr`: `spaces`, `machines`, `panes`, `run` (`space.move`, `space.select`
 
 ## Install
 
-The mod never appears by itself: point the Spaces block of a layout at it.
+The mod never appears by itself: point the layout blocks that should use it at it, the Spaces block
+and, for the agent titles button, the Agents block.
 
 ```sh
 cp -R mods/sheet-side-groups ~/.config/herdr-app/mods/
@@ -97,9 +113,11 @@ herdr-app do mod.clone '{"name":"main","as":"main-groups"}'   # once, if there i
 ```
 
 Then, in `~/.config/herdr-app/layouts/main-groups.json`, the block with `"id": "spaces"` gets
-`"mod": "sheet-side-groups"` (its `props` stay `{"part": "spaces"}`), and
-`herdr-app do layout.switch '{"name":"main-groups"}'`. Edit the clone of a layout, not a shipped
-one: Herdr moves an edited shipped file aside on the next start. `herdr-app check
+`"mod": "sheet-side-groups"` (props stay `{"part": "spaces"}`), and the block with `"id":
+"agents"` gets `"mod": "sheet-side-groups"` too (props stay `{"part": "agents"}`). Leave the
+`sidebar-top` and `sidebar-footer` blocks on the shipped `sheet-side` unless they are changed here.
+Then `herdr-app do layout.switch '{"name":"main-groups"}'`. Edit the clone of a layout, not a
+shipped one: Herdr moves an edited shipped file aside on the next start. `herdr-app check
 ~/.config/herdr-app/mods/sheet-side-groups` proves the mod loads.
 
 ## Watch out
@@ -121,6 +139,9 @@ one: Herdr moves an edited shipped file aside on the next start. `herdr-app chec
 - **Only one picker/menu copy per popup:** the popup is this same mod opened as an overlay, so the
   sidebar and the menu must agree on the `space.groups` shape; changing one without the other breaks
   both.
+- **Only the blocks the layout points here change.** The Spaces and Agents blocks must both use
+  `sheet-side-groups`; a block still on `sheet-side` draws the shipped list, with no group
+  headers and no titles button. The top bar and footer can stay on the shipped mod.
 - The rail's group headers carry no name; hovering is the only way to tell them apart at that width.
 
 ## Done when
@@ -140,3 +161,7 @@ one: Herdr moves an edited shipped file aside on the next start. `herdr-app chec
 - Set `BUILT_FOR` in `spaces.js` to an older version and reload: the warning toast appears once and
   the `layers` button shows a red dot. Set it back to the running version: both go away, and the
   toast does not come back for that version.
+- Name a pane with `herdr-app do pane.rename '{"name":"inbox"}'`: with `Pane name` chosen, its row
+  in Agents shows `inbox` as its detail (or as its title when grouped by space). Choose `Session
+  context` in the popup and the row returns to the terminal's own title without the pane being
+  renamed back.
