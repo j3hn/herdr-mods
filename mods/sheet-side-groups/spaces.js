@@ -5,7 +5,7 @@
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
+import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions, updates, notify } from "herdr";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 // `ps`: panes(), read once by the caller (each read copies every pane).
@@ -133,6 +133,17 @@ export async function coreMachines() {
   return result.code === 0 ? (JSON.parse(result.stdout).machines ?? []).filter(m => !m.temporary) : null;
 }
 
+// The Herdr version this clone was built against. Herdr updates the shipped
+// sheet-side with the app, and this copy does not follow, so a different running
+// version means the group parts may need re-applying. Bump this after doing that
+// (and after checking the sidebar), so the mark goes away again.
+export const BUILT_FOR = "0.1.20";
+// The running version when it is not the one this clone was built for, else null.
+export function driftVersion() {
+  const version = updates()?.app?.version;
+  return version && version !== BUILT_FOR ? version : null;
+}
+
 // Worktree spaces under their main checkout's, within one block of rows (a group's or the loose ones).
 function nestWorktrees(list) {
   const mains = new Set(list.filter(r => r.g && !r.g.linked).map(r => r.g.repo));
@@ -181,7 +192,19 @@ export class SpaceList {
       for (const state of Object.values(this.reconnecting)) state.busy = false;
     } catch { this.reconnecting = {}; }
     try { this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]")); } catch { this.folded = new Set(); }
+    this.drift = null; // the running Herdr version, when this clone was built for another one
     if (checking()) return;
+    // Herdr's sidebar may have changed with the app: say so once per version, and keep a mark on the New group button.
+    this.drift = driftVersion();
+    if (this.drift && localStorage.getItem("drift.noticed") !== this.drift) {
+      this.save("drift.noticed", this.drift);
+      notify({
+        title: "Space groups need a re-check",
+        body: `Herdr ${this.drift} is newer than this sidebar clone (built for ${BUILT_FOR}). Check Herdr's sidebar and re-apply the group parts from the mod's RECIPE.md.`,
+        level: "warning",
+        timeout: 15000,
+      });
+    }
     this.refreshMachines(cx);
     cx.timer.every(15000, cx => { if (window()?.visible) this.refreshMachines(cx); });
     // Refresh only when the refs could have changed (see `due`).

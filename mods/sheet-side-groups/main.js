@@ -3,7 +3,7 @@ import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { agents, checking, keys, layout, openOverlay, props, run, spaces, theme, updates, window } from "herdr";
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, formatShortcut, icon } from "./menus.js";
-import { SpaceList } from "./spaces.js";
+import { SpaceList, BUILT_FOR } from "./spaces.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
 
 export default class SheetSide extends View {
@@ -117,9 +117,14 @@ export default class SheetSide extends View {
       .child(this.heading(t, narrow ? "" : "Spaces").mt(1).mx(narrow ? 0 : 8)
         .when(narrow, el => el.justify_center().px(0))
         .child(h_flex().gap(2).items_center()
-          .when(!narrow, el => el.child(this.button(t, "sheet-new-group", "layers", "New group",
+          .when(!narrow, el => el.child(this.button(t, "sheet-new-group", "layers",
+            this.spaces.drift
+              ? `New group · Herdr ${this.spaces.drift} is newer than this sidebar clone (built for ${BUILT_FOR}): check Herdr's sidebar and re-apply the group parts`
+              : "New group",
             () => openOverlay({ mod: "sheet-side-groups", kind: "popup", width: 250, height: 118,
-              props: { menu: "name-group", machine: spaces().find(s => s.active)?.machine ?? null } }))))
+              props: { menu: "name-group", machine: spaces().find(s => s.active)?.machine ?? null } }))
+            .relative()
+            .when(Boolean(this.spaces.drift), el => el.child(div().absolute().top(3).right(3).size(5).rounded_full().bg(t.blocked)))))
           .child(this.button(t, "sheet-new-space", "plus", "New space", () => run("space.new")))))
       .child(v_flex().id("sheet-spaces").flex_1().min_h(0).px(narrow ? 0 : 8)
         .overflow_y_scrollbar().mode("hover").track_scroll(this.scroll)
